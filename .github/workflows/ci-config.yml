@@ -31,8 +31,35 @@ jobs:
       - name: Build the code with Maven
         run: mvn -B -ntp install -Pci -pl -integration/uma,-integration/openid,-performance/uma
 
+  prod-integration:
+    name: Prod integration tests
+    # The prod test credentials are read only in the merge queue, after
+    # review, never on a pull request's own code. The environment holds them
+    # and allows main and the merge queue's branches only.
+    if: ${{ github.event_name == 'merge_group' }}
+    environment: sdk-prod-e2e
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        java: [ 17, 21 ]
+      fail-fast: false
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up JDK ${{ matrix.java }}
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: 'temurin'
+          java-version: ${{ matrix.java }}
+          cache: 'maven'
+
+      - name: Build the code with Maven
+        run: mvn -B -ntp install -Pci -pl -integration/uma,-integration/openid,-performance/uma
+
       - name: Prod Integration tests
-        if: ${{ github.actor != 'dependabot[bot]' }}
         continue-on-error: true
         run: mvn -B -ntp verify -Pci -pl integration/uma,integration/openid
         env:
