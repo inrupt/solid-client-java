@@ -77,7 +77,7 @@
     <smallrye.jwt.version>5.0.0</smallrye.jwt.version>
     <smallrye.config.version>4.3.0</smallrye.config.version>
     <yasson.version>3.0.5</yasson.version>
-    <wiremock.version>3.13.2</wiremock.version>
+    <wiremock.version>3.13.3</wiremock.version>
     <hamcrest.version>3.0</hamcrest.version>
 
     <!-- disable by default (enabled by profile in CI) -->
