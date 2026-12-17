@@ -1,0 +1,54 @@
+name: Solid Java Client Prod Integration
+
+# Runs the integration tests against production with the INRUPT_PROD_* test
+# accounts. Only on main and by schedule: these secrets must never reach
+# pull-request code, so this workflow has no pull_request or merge_group trigger.
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: '17 5 * * *'
+
+permissions: {}
+
+concurrency:
+  group: prod-integration
+  cancel-in-progress: false
+
+jobs:
+  prod-integration:
+    name: Prod Integration tests
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        java: [ 17, 21 ]
+      fail-fast: false
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up JDK ${{ matrix.java }}
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: 'temurin'
+          java-version: ${{ matrix.java }}
+          cache: 'maven'
+
+      - name: Build the code with Maven
+        run: mvn -B -ntp install -Pci -pl -integration/uma,-integration/openid,-performance/uma
+
+      - name: Prod Integration tests
+        run: mvn -B -ntp verify -Pci -pl integration/uma,integration/openid
+        env:
+          INRUPT_TEST_WEBID: ${{ secrets.INRUPT_PROD_WEBID }}
+          INRUPT_TEST_ACCESS_GRANT_PROVIDER: ${{ secrets.INRUPT_PROD_ACCESS_GRANT_PROVIDER }}
+          INRUPT_TEST_CLIENT_ID: ${{ secrets.INRUPT_PROD_CLIENT_ID }}
+          INRUPT_TEST_CLIENT_SECRET: ${{ secrets.INRUPT_PROD_CLIENT_SECRET }}
+          INRUPT_TEST_REQUESTER_WEBID: ${{ secrets.INRUPT_PROD_REQUESTER_WEBID }}
+          INRUPT_TEST_REQUESTER_CLIENT_ID: ${{ secrets.INRUPT_PROD_REQUESTER_CLIENT_ID }}
+          INRUPT_TEST_REQUESTER_CLIENT_SECRET: ${{ secrets.INRUPT_PROD_REQUESTER_CLIENT_SECRET }}
+          INRUPT_TEST_REQUEST_METADATA_FEATURE: false
+          INRUPT_TEST_REQUEST_METADATA_HEADERS_THAT_PROPAGATE: ${{ secrets.INRUPT_PROD_HEADERS_THAT_PROPAGATE }}
